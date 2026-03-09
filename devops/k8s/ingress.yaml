@@ -1,0 +1,34 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: aura-ingress
+  namespace: default
+  annotations:
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    # Optional WAF, SSL, etc. can be configured here:
+    # alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    # alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:us-east-1:xxxxxx:certificate/xxxxxx
+spec:
+  rules:
+    - host: "shop.aurafragrance.com"
+      http:
+        paths:
+          # Route all /api/* requests to the Django backend
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: aura-backend-svc
+                port:
+                  number: 8000
+          
+          # Route all other traffic to the React frontend
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: aura-frontend-svc
+                port:
+                  number: 80

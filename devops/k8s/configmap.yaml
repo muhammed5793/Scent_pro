@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: backend-secrets
+type: Opaque
+stringData:
+  # In a real environment, you might use HashiCorp Vault, AWS Secrets Manager, or inject this via CI/CD.
+  # Do not commit real passwords.
+  SECRET_KEY: "django-insecure-1qio@p2o2%)!ov3twi0%f16yrr_c_@y)we38xjqg&3##*)xyg7"
+  DB_PASSWORD: "YOUR_RDS_PASSWORD_HERE"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+data:
+  DEBUG: "False"
+  ALLOWED_HOSTS: "*"
+  DB_NAME: "fragrance_db"
+  DB_USER: "postgres"
+  # DB_HOST will be dynamically replaced by CI/CD with the RDS endpoint
+  DB_HOST: "aura-rds.xxxxxx.us-east-1.rds.amazonaws.com"
+  DB_PORT: "5432"

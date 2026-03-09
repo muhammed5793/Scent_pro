@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aura-frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: aura-frontend
+  template:
+    metadata:
+      labels:
+        app: aura-frontend
+    spec:
+      containers:
+      - name: frontend
+        # Your image repository path
+        image: <ACCOUNT_ID>.dkr.ecr.us-east-1.amazonaws.com/aura-frontend:latest
+        ports:
+        - containerPort: 80
+        # Wait for backend to be available (not strictly necessary for React serving, but good practice if SSR)
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aura-frontend-svc
+spec:
+  selector:
+    app: aura-frontend
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
+  # Using ClusterIP because the ALB Ingress will route traffic to it
+  type: ClusterIP

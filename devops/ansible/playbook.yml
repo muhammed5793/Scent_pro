@@ -1,0 +1,46 @@
+---
+- name: Setup Jenkins Server Dependencies
+  hosts: jenkins_servers
+  become: yes
+  vars:
+    kubectl_version: "1.29.0/2024-01-04" # Match EKS version roughly
+  tasks:
+    - name: Ensure standard dependencies are installed
+      apt:
+        name: 
+          - apt-transport-https
+          - ca-certificates
+          - curl
+          - gnupg-agent
+          - software-properties-common
+          - unzip
+        state: present
+        update_cache: yes
+
+    - name: Install Docker
+      shell: curl -fsSL https://get.docker.com -o get-docker.sh && sh get-docker.sh
+      args:
+        creates: /usr/bin/docker
+        
+    - name: Add Jenkins user to docker group
+      user:
+        name: jenkins
+        groups: docker
+        append: yes
+        
+    - name: Install AWS CLI v2
+      unarchive:
+        src: https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+        dest: /tmp
+        remote_src: yes
+      
+    - name: Run AWS CLI install script
+      command: /tmp/aws/install --update
+      args:
+        creates: /usr/local/bin/aws
+        
+    - name: Install kubectl
+      get_url:
+        url: "https://s3.us-west-2.amazonaws.com/amazon-eks/{{ kubectl_version }}/bin/linux/amd64/kubectl"
+        dest: /usr/local/bin/kubectl
+        mode: '0755'

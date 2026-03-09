@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aura-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: aura-backend
+  template:
+    metadata:
+      labels:
+        app: aura-backend
+    spec:
+      containers:
+      - name: backend
+        # Your image repository path
+        image: <ACCOUNT_ID>.dkr.ecr.us-east-1.amazonaws.com/aura-backend:latest
+        ports:
+        - containerPort: 8000
+        envFrom:
+        - configMapRef:
+            name: backend-config
+        - secretRef:
+            name: backend-secrets
+        # Optional: Add liveness and readiness probes
+        livenessProbe:
+          httpGet:
+            path: /api/products/
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aura-backend-svc
+spec:
+  selector:
+    app: aura-backend
+  ports:
+    - protocol: TCP
+      port: 8000
+      targetPort: 8000
+  type: ClusterIP

@@ -1,0 +1,59 @@
+pipeline {
+    agent any
+    
+    environment {
+        AWS_ACCOUNT_ID="123456789012"
+        AWS_DEFAULT_REGION="us-east-1"
+        ECR_REPO_BACKEND="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com/aura-backend"
+        ECR_REPO_FRONTEND="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com/aura-frontend"
+        IMAGE_TAG="${env.BUILD_NUMBER}"
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+        
+        stage('Build Frontend & Backend') {
+            steps {
+                script {
+                    echo "Building Backend..."
+                    sh "docker build -t ${ECR_REPO_BACKEND}:${IMAGE_TAG} ./backend"
+                    echo "Building Frontend..."
+                    sh "docker build -t ${ECR_REPO_FRONTEND}:${IMAGE_TAG} ./frontend"
+                }
+            }
+        }
+        
+        stage('Push to ECR') {
+            steps {
+                script {
+                    sh "aws ecr get-login-password --region ${AWS_DEFAULT_REGION} | docker login --username AWS --password-stdin ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com"
+                    
+                    sh "docker push ${ECR_REPO_BACKEND}:${IMAGE_TAG}"
+                    sh "docker push ${ECR_REPO_FRONTEND}:${IMAGE_TAG}"
+                }
+            }
+        }
+        
+        stage('Deploy to EKS') {
+            steps {
+                script {
+                    // Update kubeconfig
+                    sh "aws eks --region ${AWS_DEFAULT_REGION} update-kubeconfig --name aura-fragrance-eks"
+                    
+                    // Replace image tags in manifests
+                    sh "sed -i 's|image: .*aura-backend:latest|image: ${ECR_REPO_BACKEND}:${IMAGE_TAG}|g' devops/k8s/backend-deployment.yaml"
+                    sh "sed -i 's|image: .*aura-frontend:latest|image: ${ECR_REPO_FRONTEND}:${IMAGE_TAG}|g' devops/k8s/frontend-deployment.yaml"
+                    
+                    // Apply manifests
+                    sh "kubectl apply -f devops/k8s/configmap.yaml"
+                    sh "kubectl apply -f devops/k8s/backend-deployment.yaml"
+                    sh "kubectl apply -f devops/k8s/frontend-deployment.yaml"
+                }
+            }
+        }
+    }
+}
